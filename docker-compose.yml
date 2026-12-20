@@ -1,11 +1,26 @@
 services:
   nadzz-joki:
     build: .
-    ports: ["3000:3000"]
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
     environment:
-      NODE_ENV: ${NODE_ENV:-development}
-      JWT_SECRET: ${JWT_SECRET:-ganti-di-produksi}
-      ENC_KEY: ${ENC_KEY:-ganti-kunci-enkripsi}
-      GATEWAY_SECRET: ${GATEWAY_SECRET:-gateway-secret}
+      NODE_ENV: production
+      TZ: Asia/Jakarta
+      PORT: "3000"
       DATA_FILE: /data/data.json
-    volumes: ["./data:/data"]
+      TRUST_PROXY: "1"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

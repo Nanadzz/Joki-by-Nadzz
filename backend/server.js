@@ -3,8 +3,12 @@
 // dispatch penjoki, double-ledger (integer Rupiah, tanpa float), webhook idempoten, enkripsi AES-256-GCM.
 const express = require('express'), crypto = require('crypto'), fs = require('fs'), path = require('path'), zlib = require('zlib'), CATALOG = require('./catalog');
 const SECRET = process.env.JWT_SECRET || 'ganti-di-produksi', GW = process.env.GATEWAY_SECRET || 'gateway-secret';
-if (process.env.NODE_ENV === 'production' && !(process.env.JWT_SECRET && process.env.ENC_KEY && process.env.GATEWAY_SECRET)) { 
-  console.error('Production wajib mengatur JWT_SECRET, ENC_KEY, dan GATEWAY_SECRET'); 
+if (process.env.NODE_ENV === 'production' && (
+  [process.env.JWT_SECRET, process.env.ENC_KEY, process.env.GATEWAY_SECRET].some(v => !v || v.length < 32 || v.startsWith('CHANGE_ME')) ||
+  !process.env.ADMIN_EMAIL || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.ADMIN_EMAIL) ||
+  !process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 12 || process.env.ADMIN_PASSWORD.startsWith('CHANGE_ME')
+)) {
+  console.error('Production wajib mengatur JWT_SECRET, ENC_KEY, GATEWAY_SECRET (masing-masing min. 32 karakter), ADMIN_EMAIL valid, dan ADMIN_PASSWORD (min. 12 karakter).');
   process.exit(1); 
 }
 const KEY = crypto.scryptSync(process.env.ENC_KEY || 'ganti-kunci-enkripsi', 'chaa-salt', 32);
